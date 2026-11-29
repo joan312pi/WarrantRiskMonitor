@@ -1,10 +1,17 @@
+
 <script setup>
 defineProps({
   warrants: {
     type: Array,
-    default: () => []
-  }
+    default: () => [],
+  },
 })
+
+const emit = defineEmits(['select-warrant'])
+
+const selectWarrant = (warrant) => {
+  emit('select-warrant', warrant)
+}
 </script>
 
 <template>
@@ -21,19 +28,24 @@ defineProps({
       </thead>
 
       <tbody>
-        <tr v-for="item in warrants" :key="item.warrant_ID">
-          <td>{{ item.warrant_ID }}</td>
-          <td>{{ item.strike_Price }}</td>
-          <td>{{ item.conversion_Ratio }}</td>
+        <tr
+          v-for="warrant in warrants"
+          :key="warrant.warrant_ID"
+          @click="selectWarrant(warrant)"
+          class="clickable-row"
+        >
+          <td>{{ warrant.warrant_ID }}</td>
+          <td>{{ warrant.strike_Price }}</td>
+          <td>{{ warrant.conversion_Ratio }}</td>
           <td>
             <span
               class="type-badge"
-              :class="item.warrant_Type.toLowerCase()"
+              :class="warrant.warrant_Type.toLowerCase()"
             >
-              {{ item.warrant_Type }}
+              {{ warrant.warrant_Type }}
             </span>
           </td>
-          <td>{{ item.position_Qty.toLocaleString() }}</td>
+          <td>{{ warrant.position_Qty.toLocaleString() }}</td>
         </tr>
 
         <tr v-if="warrants.length === 0">
@@ -95,5 +107,13 @@ defineProps({
 .empty {
   padding: 30px;
   color: #6b7280;
+}
+
+.clickable-row {
+  cursor: pointer;
+}
+
+.clickable-row:hover {
+  background: #eff6ff;
 }
 </style>

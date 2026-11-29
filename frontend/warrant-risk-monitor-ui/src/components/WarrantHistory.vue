@@ -1,6 +1,18 @@
+
 <script setup>
-import { ref } from 'vue'
+import { ref, watch } from 'vue'
 import { getWarrantHistory } from '../api/warrantApi'
+
+const props = defineProps({
+  selectedWarrantId: {
+    type: String,
+    default: ''
+  },
+  refreshKey: {
+    type: Number,
+    default: 0
+  }
+})
 
 const warrantId = ref('')
 const historyList = ref([])
@@ -22,8 +34,8 @@ const searchHistory = async () => {
   loading.value = true
 
   try {
-   const response = await getWarrantHistory(
-    warrantId.value.trim()
+    const response = await getWarrantHistory(
+      warrantId.value.trim()
     )
 
     console.log('API Response:', response)
@@ -41,6 +53,26 @@ const searchHistory = async () => {
     loading.value = false
   }
 }
+
+// 監聽父元件傳入的權證代碼
+watch(
+  [
+    () => props.selectedWarrantId,
+    () => props.refreshKey
+  ],
+  ([newWarrantId, newRefreshKey], [oldWarrantId, oldRefreshKey]) => {
+
+    // 切換權證時，更新權證代碼
+    if (newWarrantId && newWarrantId !== oldWarrantId) {
+      warrantId.value = newWarrantId
+    }
+
+    // 有選取權證時才自動查詢
+    if (newWarrantId) {
+      searchHistory()
+    }
+  }
+)
 
 // 格式化日期
 const formatDate = (dateString) => {
@@ -80,7 +112,7 @@ const formatDate = (dateString) => {
 
     <div v-if="searched && !loading">
       <p class="info">
-        共 {{ historyList.length }} 筆歷史紀錄
+        {{ warrantId }} 共 {{ historyList.length }} 筆歷史紀錄
       </p>
 
       <div class="table-wrapper">
@@ -101,15 +133,9 @@ const formatDate = (dateString) => {
               :key="item.log_ID"
             >
               <td>{{ item.log_ID }}</td>
-
-              <td>
-                {{ formatDate(item.created_Time) }}
-              </td>
-
+              <td>{{ formatDate(item.created_Time) }}</td>
               <td>{{ item.market_Price }}</td>
-
               <td>{{ item.theory_Price }}</td>
-
               <td>{{ item.hedge_Qty }}</td>
             </tr>
 

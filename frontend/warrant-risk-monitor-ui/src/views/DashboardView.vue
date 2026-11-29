@@ -16,6 +16,12 @@ const totalPages = ref(0)
 const loading = ref(false)
 const errorMessage = ref('')
 
+const historyRefreshKey = ref(0)
+
+const refreshHistory = () => {
+  historyRefreshKey.value++
+}
+
 // 取得權證清單
 const fetchWarrants = async () => {
   loading.value = true
@@ -45,6 +51,12 @@ const fetchWarrants = async () => {
 const searchWarrants = () => {
   currentPage.value = 1
   fetchWarrants()
+}
+
+const selectedWarrant = ref(null)
+
+const handleSelectWarrant = (warrant) => {
+  selectedWarrant.value = warrant
 }
 
 // 換頁
@@ -98,13 +110,18 @@ onMounted(() => {
     <WarrantTable
       v-if="!loading"
       :warrants="warrants"
+      @select-warrant="handleSelectWarrant"
     />
 
     <!-- 權證試算 -->
-    <WarrantCalculator />
+    <WarrantCalculator
+        :selected-warrant-id="selectedWarrant?.warrant_ID || ''" @saved="refreshHistory"
+    />
 
     <!-- 歷史試算紀錄 -->
-    <WarrantHistory />
+    <WarrantHistory
+        :selected-warrant-id="selectedWarrant?.warrant_ID || ''" :refresh-key="historyRefreshKey"
+    />
 
     <!-- 分頁 -->
     <section class="pagination">

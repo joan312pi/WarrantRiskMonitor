@@ -1,5 +1,6 @@
+
 <script setup>
-import { ref } from 'vue'
+import { ref, watch } from 'vue'
 import { calculateWarrant, saveTrial } from '../api/warrantApi'
 
 const warrantId = ref('')
@@ -10,6 +11,30 @@ const loading = ref(false)
 const saving = ref(false)
 const errorMessage = ref('')
 const successMessage = ref('')
+
+const props = defineProps({
+  selectedWarrantId: {
+    type: String,
+    default: ''
+  }
+})
+
+const emit = defineEmits(['saved'])
+
+// 監聽父元件傳入的權證代碼
+watch(
+  () => props.selectedWarrantId,
+  (newValue) => {
+    if (newValue) {
+      warrantId.value = newValue
+
+      // 清除上一筆試算結果
+      result.value = null
+      errorMessage.value = ''
+      successMessage.value = ''
+    }
+  }
+)
 
 // 執行試算
 const calculate = async () => {
@@ -25,6 +50,7 @@ const calculate = async () => {
   if (
     marketPrice.value === null ||
     marketPrice.value === '' ||
+    !Number.isFinite(Number(marketPrice.value)) ||
     Number(marketPrice.value) <= 0
   ) {
     errorMessage.value = '請輸入有效的標的股價'
@@ -59,11 +85,14 @@ const save = async () => {
 
   try {
     await saveTrial({
-      warrant_ID: warrantId.value.trim(),
-      market_Price: Number(marketPrice.value)
+      warrant_ID: result.value.warrant_ID,
+      market_Price: result.value.market_Price
     })
 
     successMessage.value = '試算紀錄儲存成功'
+
+    // 通知父元件：試算紀錄已儲存
+    emit('saved')
   } catch (error) {
     console.error(error)
     errorMessage.value =
@@ -72,6 +101,8 @@ const save = async () => {
     saving.value = false
   }
 }
+
+
 </script>
 
 <template>
