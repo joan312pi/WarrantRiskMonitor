@@ -31,32 +31,46 @@ namespace WarrantRiskMonitor.API.Controllers
             int page = 1,
             int pageSize = 20)
         {
+            // 1. 限制頁碼與每頁筆數
             page = Math.Max(page, 1);
             pageSize = Math.Clamp(pageSize, 1, 100);
 
+            // 2. 建立查詢
             var query = _context.Warrant_Master.AsQueryable();
 
+            // 3. 關鍵字搜尋
             if (!string.IsNullOrWhiteSpace(keyword))
             {
                 query = query.Where(x =>
                     x.Warrant_ID.Contains(keyword));
             }
 
+            // 4. 計算符合條件的總筆數
             var totalCount = await query.CountAsync();
 
+            // 5. 計算總頁數
+            var totalPages = (int)Math.Ceiling(
+                (double)totalCount / pageSize);
+
+            // 6. 限制目前頁碼不能超過最大頁數
+            page = totalPages == 0
+                ? 1
+                : Math.Min(page, totalPages);
+
+            // 7. 查詢目前頁面的資料
             var data = await query
                 .OrderBy(x => x.Warrant_ID)
                 .Skip((page - 1) * pageSize)
                 .Take(pageSize)
                 .ToListAsync();
 
+            // 8. 回傳結果
             return Ok(new
             {
                 TotalCount = totalCount,
                 CurrentPage = page,
                 PageSize = pageSize,
-                TotalPages = (int)Math.Ceiling(
-                    (double)totalCount / pageSize),
+                TotalPages = totalPages,
                 Data = data
             });
         }
@@ -67,14 +81,6 @@ namespace WarrantRiskMonitor.API.Controllers
         public async Task<IActionResult> CalculateWarrant(
             [FromBody] WarrantCalculateRequest request)
         {
-            // 1. 驗證輸入的股票價格
-            if (request.Market_Price <= 0)
-            {
-                return BadRequest(new
-                {
-                    Message = "標的股票價格必須大於 0"
-                });
-            }
 
             // 2. 查詢資料庫中的權證
             var warrant = await _context.Warrant_Master
@@ -105,15 +111,7 @@ namespace WarrantRiskMonitor.API.Controllers
         public async Task<IActionResult> SaveTrial(
             [FromBody] WarrantCalculateRequest request)
         {
-            // 1. 驗證股價
-            if (request.Market_Price <= 0)
-            {
-                return BadRequest(new
-                {
-                    Message = "標的股票價格必須大於 0"
-                });
-            }
-
+            
             // 2. 查詢權證資料
             var warrant = await _context.Warrant_Master
                 .FirstOrDefaultAsync(x =>
@@ -178,7 +176,11 @@ namespace WarrantRiskMonitor.API.Controllers
                 });
             }
 
-            // 2. 查詢最近 10 筆歷史紀錄
+            // 2. 計算資料庫中的歷史紀錄總筆數
+            var totalCount = await _context.Warrant_Trial_Log
+                .CountAsync(x => x.Warrant_ID == id);
+
+            // 3. 查詢最近 10 筆歷史紀錄
             var history = await _context.Warrant_Trial_Log
                 .Where(x => x.Warrant_ID == id)
                 .OrderByDescending(x => x.Created_Time)
@@ -195,11 +197,11 @@ namespace WarrantRiskMonitor.API.Controllers
                 })
                 .ToListAsync();
 
-            // 3. 回傳結果
+            // 4. 回傳結果
             return Ok(new
             {
                 Warrant_ID = id,
-                TotalCount = history.Count,
+                TotalCount = totalCount,
                 Data = history
             });
         }

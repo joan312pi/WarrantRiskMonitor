@@ -22,33 +22,62 @@ const searched = ref(false)
 
 // 查詢歷史紀錄
 const searchHistory = async () => {
+  // 先清除舊資料
   historyList.value = []
   errorMessage.value = ''
   searched.value = false
 
-  if (!warrantId.value.trim()) {
+  const inputWarrantId = warrantId.value.trim()
+
+  if (!inputWarrantId) {
     errorMessage.value = '請輸入權證代碼'
+    return
+  }
+
+  if (inputWarrantId.length > 10) {
+    errorMessage.value = '權證代碼不可超過 10 個字元'
     return
   }
 
   loading.value = true
 
   try {
-    const response = await getWarrantHistory(
-      warrantId.value.trim()
-    )
+    const response = await getWarrantHistory(inputWarrantId)
 
-    console.log('API Response:', response)
-    console.log('API Response Data:', response.data)
-
-    historyList.value = response.data.data
-
+    historyList.value = response.data.data || []
     searched.value = true
   } catch (error) {
-    console.error(error)
+    console.error('歷史紀錄 API 錯誤：', error)
 
-    errorMessage.value =
-      error.response?.data?.message || '查詢歷史紀錄失敗'
+    // 查詢失敗，清除紀錄
+    historyList.value = []
+    searched.value = false
+
+    const data = error.response?.data
+
+    // 取得後端回傳訊息
+    const message = data?.message || data?.Message
+
+    if (message) {
+      errorMessage.value = message
+    } else if (data?.errors && typeof data.errors === 'object') {
+      const errors = Object.values(data.errors).flat()
+      errorMessage.value = errors.join('、')
+    } else {
+      switch (error.response?.status) {
+        case 400:
+          errorMessage.value = '輸入資料不正確'
+          break
+        case 404:
+          errorMessage.value = '查無此權證資料'
+          break
+        case 500:
+          errorMessage.value = '伺服器發生錯誤，請稍後再試'
+          break
+        default:
+          errorMessage.value = '查詢歷史紀錄失敗，請稍後再試'
+      }
+    }
   } finally {
     loading.value = false
   }
@@ -60,16 +89,17 @@ watch(
     () => props.selectedWarrantId,
     () => props.refreshKey
   ],
-  ([newWarrantId, newRefreshKey], [oldWarrantId, oldRefreshKey]) => {
-
-    // 切換權證時，更新權證代碼
-    if (newWarrantId && newWarrantId !== oldWarrantId) {
-      warrantId.value = newWarrantId
-    }
-
-    // 有選取權證時才自動查詢
+  ([newWarrantId]) => {
     if (newWarrantId) {
+      warrantId.value = newWarrantId
       searchHistory()
+    } else {
+      // 清空歷史紀錄
+      warrantId.value = ''
+      historyList.value = []
+      errorMessage.value = ''
+      searched.value = false
+      loading.value = false
     }
   }
 )

@@ -18,12 +18,19 @@ const errorMessage = ref('')
 
 const historyRefreshKey = ref(0)
 
+const resetKey = ref(0)
+
 const refreshHistory = () => {
   historyRefreshKey.value++
 }
 
+const selectedWarrant = ref(null)
+
 // 取得權證清單
 const fetchWarrants = async () => {
+  // API 尚未完成時，不重複送出請求
+  if (loading.value) return
+
   loading.value = true
   errorMessage.value = ''
 
@@ -39,6 +46,13 @@ const fetchWarrants = async () => {
     warrants.value = result.data
     totalCount.value = result.totalCount
     totalPages.value = result.totalPages
+
+    // 搜尋結果為 0 筆時，清空所有相關資料
+    if (warrants.value.length === 0) {
+      selectedWarrant.value = null
+      resetKey.value++
+      historyRefreshKey.value++
+    }
   } catch (error) {
     console.error(error)
     errorMessage.value = '取得權證資料失敗'
@@ -53,10 +67,16 @@ const searchWarrants = () => {
   fetchWarrants()
 }
 
-const selectedWarrant = ref(null)
-
 const handleSelectWarrant = (warrant) => {
   selectedWarrant.value = warrant
+}
+
+const handleWarrantNotFound = () => {
+  // 清除目前選取的權證
+  selectedWarrant.value = null
+
+  // 強制觸發歷史紀錄元件的 watch
+  historyRefreshKey.value++
 }
 
 // 換頁
@@ -84,11 +104,12 @@ onMounted(() => {
           v-model="keyword"
           type="text"
           placeholder="輸入權證代碼"
+          :disabled="loading"
           @keyup.enter="searchWarrants"
         />
 
-        <button @click="searchWarrants">
-          搜尋
+        <button :disabled="loading"  @click="searchWarrants">
+          {{ loading ? '搜尋中...' : '搜尋' }}
         </button>
       </div>
 
@@ -115,7 +136,11 @@ onMounted(() => {
 
     <!-- 權證試算 -->
     <WarrantCalculator
-        :selected-warrant-id="selectedWarrant?.warrant_ID || ''" @saved="refreshHistory"
+        :selected-warrant-id="selectedWarrant?.warrant_ID || ''"
+        :selected-warrant="selectedWarrant"
+        :reset-key="resetKey"
+        @saved="refreshHistory"
+        @warrant-not-found="handleWarrantNotFound"
     />
 
     <!-- 歷史試算紀錄 -->

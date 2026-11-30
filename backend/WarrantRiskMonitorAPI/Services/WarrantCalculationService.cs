@@ -1,4 +1,5 @@
-﻿using WarrantRiskMonitor.API.DTOs;
+﻿
+using WarrantRiskMonitor.API.DTOs;
 using WarrantRiskMonitor.API.Models;
 
 namespace WarrantRiskMonitor.API.Services
@@ -9,7 +10,14 @@ namespace WarrantRiskMonitor.API.Services
             WarrantMaster warrant,
             decimal marketPrice)
         {
-            // 1. 判斷權證類型與價內、價外
+            // 1. 判斷權證類型
+            if (warrant.Warrant_Type != "CALL" &&
+                warrant.Warrant_Type != "PUT")
+            {
+                throw new ArgumentException("不支援的權證類型");
+            }
+
+            // 2. 計算 Delta
             decimal delta;
 
             if (warrant.Warrant_Type == "CALL")
@@ -27,7 +35,7 @@ namespace WarrantRiskMonitor.API.Services
                     delta = 0.2m; // 價外
                 }
             }
-            else if (warrant.Warrant_Type == "PUT")
+            else // PUT
             {
                 if (marketPrice < warrant.Strike_Price)
                 {
@@ -42,12 +50,8 @@ namespace WarrantRiskMonitor.API.Services
                     delta = 0.2m; // 價外
                 }
             }
-            else
-            {
-                throw new ArgumentException("不支援的權證類型");
-            }
 
-            // 2. 計算理論價格
+            // 3. 計算理論價格
             decimal theoryPrice;
 
             if (warrant.Warrant_Type == "CALL")
@@ -57,7 +61,7 @@ namespace WarrantRiskMonitor.API.Services
                     (marketPrice - warrant.Strike_Price)
                     * warrant.Conversion_Ratio);
             }
-            else
+            else // PUT
             {
                 theoryPrice = Math.Max(
                     0,
@@ -65,13 +69,13 @@ namespace WarrantRiskMonitor.API.Services
                     * warrant.Conversion_Ratio);
             }
 
-            // 3. 計算建議避險數量
+            // 4. 計算建議避險數量
             decimal hedgeQty =
                 warrant.Position_Qty
                 * warrant.Conversion_Ratio
                 * delta;
 
-            // 4. 組成回傳 DTO
+            // 5. 組成回傳 DTO
             return new WarrantCalculateResponse
             {
                 Warrant_ID = warrant.Warrant_ID,
