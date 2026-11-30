@@ -1,4 +1,5 @@
 <Solution>
+  <Project Path="../WarrantRiskMonitor.API.IntegrationTests/WarrantRiskMonitor.API.IntegrationTests.csproj" Id="611a6dc9-7291-4846-b902-189c5f8deb23" />
   <Project Path="../WarrantRiskMonitor.API.Tests/WarrantRiskMonitor.API.Tests.csproj" Id="0817cafc-771e-432f-9282-04deb31a3dbd" />
   <Project Path="WarrantRiskMonitor.API.csproj" />
 </Solution>
