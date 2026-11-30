@@ -45,6 +45,14 @@ namespace WarrantRiskMonitor.API.Controllers
                     x.Warrant_ID.Contains(keyword));
             }
 
+            if (keyword != null && keyword.Length > 10)
+            {
+                return BadRequest(new
+                {
+                    Message = "搜尋關鍵字不可超過 10 個字元"
+                });
+            }
+
             // 4. 計算符合條件的總筆數
             var totalCount = await query.CountAsync();
 
@@ -59,10 +67,18 @@ namespace WarrantRiskMonitor.API.Controllers
 
             // 7. 查詢目前頁面的資料
             var data = await query
-                .OrderBy(x => x.Warrant_ID)
-                .Skip((page - 1) * pageSize)
-                .Take(pageSize)
-                .ToListAsync();
+                 .OrderBy(x => x.Warrant_ID)
+                 .Skip((page - 1) * pageSize)
+                 .Take(pageSize)
+                 .Select(x => new WarrantListResponse
+                 {
+                     Warrant_ID = x.Warrant_ID,
+                     Strike_Price = x.Strike_Price,
+                     Conversion_Ratio = x.Conversion_Ratio,
+                     Warrant_Type = x.Warrant_Type,
+                     Position_Qty = x.Position_Qty
+                 })
+                 .ToListAsync();
 
             // 8. 回傳結果
             return Ok(new

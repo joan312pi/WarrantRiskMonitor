@@ -10,14 +10,39 @@ namespace WarrantRiskMonitor.API.Services
             WarrantMaster warrant,
             decimal marketPrice)
         {
-            // 1. 判斷權證類型
-            if (warrant.Warrant_Type != "CALL" &&
-                warrant.Warrant_Type != "PUT")
+            // 1. 驗證輸入資料
+            if (warrant == null)
+            {
+                throw new ArgumentNullException(nameof(warrant));
+            }
+
+            if (marketPrice <= 0)
+            {
+                throw new ArgumentException("標的股價必須大於 0");
+            }
+
+            if (warrant.Strike_Price <= 0)
+            {
+                throw new ArgumentException("履約價格必須大於 0");
+            }
+
+            if (warrant.Conversion_Ratio <= 0)
+            {
+                throw new ArgumentException("行使比例必須大於 0");
+            }
+
+            if (warrant.Position_Qty < 0)
+            {
+                throw new ArgumentException("持有權證數量不可小於 0");
+            }
+
+            // 驗證權證類型
+            if (warrant.Warrant_Type != "CALL" && warrant.Warrant_Type != "PUT")
             {
                 throw new ArgumentException("不支援的權證類型");
             }
 
-            // 2. 計算 Delta
+            // 2. 判斷權證類型
             decimal delta;
 
             if (warrant.Warrant_Type == "CALL")

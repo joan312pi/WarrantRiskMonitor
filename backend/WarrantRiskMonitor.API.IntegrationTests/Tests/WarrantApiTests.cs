@@ -288,6 +288,58 @@ namespace WarrantRiskMonitor.API.IntegrationTests.Tests
             Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
         }
 
+        [Fact]
+        public async Task GetWarrant_ShouldReturnBadRequest_WhenKeywordTooLong()
+        {
+            var keyword = "WARRANT12345";
+
+            var response = await _client.GetAsync(
+                $"/api/Warrant?keyword={keyword}",
+                TestContext.Current.CancellationToken
+            );
+
+            Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+        }
+
+        [Fact]
+        public async Task GetWarrantHistory_ShouldReturnNotFound_WhenWarrantDoesNotExist()
+        {
+            var response = await _client.GetAsync(
+                "/api/Warrant/W99999C/history",
+                TestContext.Current.CancellationToken
+            );
+
+            Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
+        }
+
+        [Fact]
+        public async Task TestException_ShouldReturnInternalServerError()
+        {
+            var response = await _client.GetAsync(
+                "/api/test-exception",
+                TestContext.Current.CancellationToken
+            );
+
+            Assert.Equal(
+                HttpStatusCode.InternalServerError,
+                response.StatusCode
+            );
+
+            var json = await response.Content.ReadFromJsonAsync<JsonElement>(
+                TestContext.Current.CancellationToken
+            );
+
+            Assert.Equal(
+                "系統發生未預期錯誤，請稍後再試",
+                json.GetProperty("message").GetString()
+            );
+
+            Assert.DoesNotContain(
+                "測試用內部錯誤資訊",
+                json.ToString()
+            );
+        }
+
 
     }
 }
