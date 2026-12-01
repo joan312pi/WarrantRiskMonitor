@@ -28,7 +28,24 @@ namespace WarrantRiskMonitor.API.Data
             // =========================
             modelBuilder.Entity<WarrantMaster>(entity =>
             {
-                entity.ToTable("Warrant_Master");
+                entity.ToTable("Warrant_Master", table =>
+                {
+                    table.HasCheckConstraint(
+                        "CK_Warrant_Master_Strike_Price",
+                        "[Strike_Price] > 0");
+
+                    table.HasCheckConstraint(
+                        "CK_Warrant_Master_Conversion_Ratio",
+                        "[Conversion_Ratio] > 0");
+
+                    table.HasCheckConstraint(
+                        "CK_Warrant_Master_Position_Qty",
+                        "[Position_Qty] >= 0");
+
+                    table.HasCheckConstraint(
+                        "CK_Warrant_Master_Warrant_Type",
+                        "[Warrant_Type] IN ('CALL', 'PUT')");
+                });
 
                 entity.HasKey(x => x.Warrant_ID);
 
@@ -55,7 +72,20 @@ namespace WarrantRiskMonitor.API.Data
             // =========================
             modelBuilder.Entity<WarrantTrialLog>(entity =>
             {
-                entity.ToTable("Warrant_Trial_Log");
+                entity.ToTable("Warrant_Trial_Log", table =>
+                {
+                    table.HasCheckConstraint(
+                        "CK_Warrant_Trial_Log_Market_Price",
+                        "[Market_Price] > 0");
+
+                    table.HasCheckConstraint(
+                        "CK_Warrant_Trial_Log_Theory_Price",
+                        "[Theory_Price] >= 0");
+
+                    table.HasCheckConstraint(
+                        "CK_Warrant_Trial_Log_Hedge_Qty",
+                        "[Hedge_Qty] >= 0");
+                });
 
                 entity.HasKey(x => x.Log_ID);
 

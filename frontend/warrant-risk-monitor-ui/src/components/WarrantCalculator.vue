@@ -133,7 +133,7 @@ const calculate = async () => {
     })
 
     result.value = response.data
-  } catch (error) {
+    } catch (error) {
     console.error('試算 API 錯誤：', error)
 
     // 清空舊的試算結果
@@ -142,12 +142,10 @@ const calculate = async () => {
     if (error.response?.status === 404) {
       // 通知 DashboardView：查無權證
       emit('warrant-not-found')
-
-      errorMessage.value = getApiErrorMessage(error)
-    } else {
-      errorMessage.value =
-        error.response?.data?.message || '查詢失敗，請稍後再試'
     }
+
+    // 統一處理所有 API 錯誤訊息
+    errorMessage.value = getApiErrorMessage(error)
   } finally {
     loading.value = false
   }
@@ -220,19 +218,21 @@ const save = async () => {
     </div>
 
     <div class="form-group">
-      <label>權證代碼</label>
+      <label for="calWarrantId">權證代碼</label>
 
       <input
+        id="calWarrantId"
         v-model="warrantId"
         type="text"
-        placeholder="例如 W00002C"
+        placeholder="請輸入權證代碼(ex：W00002C)"
       />
     </div>
 
     <div class="form-group">
-      <label>標的股價</label>
+      <label for="marketPrice">標的股價</label>
 
       <input
+        id="marketPrice"
         v-model.number="marketPrice"
         type="number"
         min="0.01"
@@ -244,7 +244,7 @@ const save = async () => {
 
     <button
       class="calculate-btn"
-      :disabled="loading"
+      :disabled="loading || saving"
       @click="calculate"
     >
       {{ loading ? '計算中...' : '開始試算' }}

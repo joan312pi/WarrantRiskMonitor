@@ -6,13 +6,15 @@ import DashboardView from './views/DashboardView.vue'
 <template>
   <div class="app-container">
     <header class="header">
-      <div>
-        <h1>Warrant Risk Monitor</h1>
-        <p>權證發行風險監控與避險試算系統</p>
+      <div class="header-content">
+        <p>Warrant Risk Monitor</p>
+        <h1>權證發行風險監控與避險試算系統</h1>
       </div>
     </header>
 
-    <DashboardView />
+    <main class="main-content">
+      <DashboardView />
+    </main>
   </div>
 </template>
 
@@ -38,14 +40,25 @@ body {
   padding: 24px 40px;
 }
 
-.header h1 {
-  margin: 0;
-  font-size: 24px;
+.header-content {
+  max-width: 1440px;
+  margin: 0 auto;
 }
 
 .header p {
+  margin: 0;
+  font-size: 0.8em;
+  color:#999;
+}
+
+.header h1 {
   margin: 8px 0 0;
-  color: #cbd5e1;
+  color: #fff;
+  font-size: 1.5em;
+}
+
+.main-content {
+  width: 100%;
 }
 
 @media (max-width: 768px) {

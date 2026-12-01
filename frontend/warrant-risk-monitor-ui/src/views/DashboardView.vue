@@ -24,6 +24,12 @@ const refreshHistory = () => {
   historyRefreshKey.value++
 }
 
+const clearSelection = () => {
+  selectedWarrant.value = null
+  resetKey.value++
+  historyRefreshKey.value++
+}
+
 const selectedWarrant = ref(null)
 
 // 取得權證清單
@@ -49,9 +55,7 @@ const fetchWarrants = async () => {
 
     // 搜尋結果為 0 筆時，清空所有相關資料
     if (warrants.value.length === 0) {
-      selectedWarrant.value = null
-      resetKey.value++
-      historyRefreshKey.value++
+      clearSelection()
     }
   } catch (error) {
     console.error(error)
@@ -63,6 +67,7 @@ const fetchWarrants = async () => {
 
 // 搜尋
 const searchWarrants = () => {
+  clearSelection()
   currentPage.value = 1
   fetchWarrants()
 }
@@ -83,6 +88,7 @@ const handleWarrantNotFound = () => {
 const changePage = (page) => {
   if (page < 1 || page > totalPages.value) return
 
+  clearSelection()
   currentPage.value = page
   fetchWarrants()
 }

@@ -20,12 +20,48 @@ const loading = ref(false)
 const errorMessage = ref('')
 const searched = ref(false)
 
+// 請求編號，避免舊 API 回應覆蓋新資料
+let requestSequence = 0
+
+// 整理 API 錯誤訊息
+const getApiErrorMessage = (error) => {
+  const data = error.response?.data
+  const message = data?.message || data?.Message
+
+  if (message) {
+    return message
+  }
+
+  if (data?.errors && typeof data.errors === 'object') {
+    const errors = Object.values(data.errors).flat()
+
+    if (errors.length > 0) {
+      return errors.join('、')
+    }
+  }
+
+  switch (error.response?.status) {
+    case 400:
+      return '輸入資料不正確'
+    case 404:
+      return '查無此權證資料'
+    case 500:
+      return '伺服器發生錯誤，請稍後再試'
+    default:
+      return '查詢歷史紀錄失敗，請稍後再試'
+  }
+}
+
 // 查詢歷史紀錄
 const searchHistory = async () => {
+  // 建立新的請求編號，使舊請求失效
+  const currentRequest = ++requestSequence
+
   // 先清除舊資料
   historyList.value = []
   errorMessage.value = ''
   searched.value = false
+  loading.value = false
 
   const inputWarrantId = warrantId.value.trim()
 
@@ -44,46 +80,41 @@ const searchHistory = async () => {
   try {
     const response = await getWarrantHistory(inputWarrantId)
 
+    // 只允許最新的請求更新資料
+    if (currentRequest !== requestSequence) return
+
     historyList.value = response.data.data || []
     searched.value = true
   } catch (error) {
+    // 忽略已經失效的舊請求
+    if (currentRequest !== requestSequence) return
+
     console.error('歷史紀錄 API 錯誤：', error)
 
-    // 查詢失敗，清除紀錄
     historyList.value = []
     searched.value = false
-
-    const data = error.response?.data
-
-    // 取得後端回傳訊息
-    const message = data?.message || data?.Message
-
-    if (message) {
-      errorMessage.value = message
-    } else if (data?.errors && typeof data.errors === 'object') {
-      const errors = Object.values(data.errors).flat()
-      errorMessage.value = errors.join('、')
-    } else {
-      switch (error.response?.status) {
-        case 400:
-          errorMessage.value = '輸入資料不正確'
-          break
-        case 404:
-          errorMessage.value = '查無此權證資料'
-          break
-        case 500:
-          errorMessage.value = '伺服器發生錯誤，請稍後再試'
-          break
-        default:
-          errorMessage.value = '查詢歷史紀錄失敗，請稍後再試'
-      }
-    }
+    errorMessage.value = getApiErrorMessage(error)
   } finally {
-    loading.value = false
+    // 只允許最新的請求修改 loading 狀態
+    if (currentRequest === requestSequence) {
+      loading.value = false
+    }
   }
 }
 
-// 監聽父元件傳入的權證代碼
+// 清空歷史紀錄
+const clearHistory = () => {
+  // 讓尚未完成的 API 請求失效
+  requestSequence++
+
+  warrantId.value = ''
+  historyList.value = []
+  errorMessage.value = ''
+  searched.value = false
+  loading.value = false
+}
+
+// 監聽父元件傳入的權證代碼及更新通知
 watch(
   [
     () => props.selectedWarrantId,
@@ -94,21 +125,20 @@ watch(
       warrantId.value = newWarrantId
       searchHistory()
     } else {
-      // 清空歷史紀錄
-      warrantId.value = ''
-      historyList.value = []
-      errorMessage.value = ''
-      searched.value = false
-      loading.value = false
+      clearHistory()
     }
   }
 )
 
 // 格式化日期
 const formatDate = (dateString) => {
-  if (!dateString) return ''
+  if (!dateString) return '-'
 
-  return new Date(dateString).toLocaleString('zh-TW')
+  const date = new Date(dateString)
+
+  if (Number.isNaN(date.getTime())) return '-'
+
+  return date.toLocaleString('zh-TW')
 }
 </script>
 
@@ -121,6 +151,7 @@ const formatDate = (dateString) => {
         v-model="warrantId"
         type="text"
         placeholder="輸入權證代碼"
+        :disabled="loading"
         @keyup.enter="searchHistory"
       />
 
@@ -142,7 +173,7 @@ const formatDate = (dateString) => {
 
     <div v-if="searched && !loading">
       <p class="info">
-        {{ warrantId }} 共 {{ historyList.length }} 筆歷史紀錄
+        {{ warrantId }} 最新紀錄 {{ historyList.length }} 筆
       </p>
 
       <div class="table-wrapper">

@@ -35,16 +35,7 @@ namespace WarrantRiskMonitor.API.Controllers
             page = Math.Max(page, 1);
             pageSize = Math.Clamp(pageSize, 1, 100);
 
-            // 2. 建立查詢
-            var query = _context.Warrant_Master.AsQueryable();
-
-            // 3. 關鍵字搜尋
-            if (!string.IsNullOrWhiteSpace(keyword))
-            {
-                query = query.Where(x =>
-                    x.Warrant_ID.Contains(keyword));
-            }
-
+            // 2. 驗證搜尋關鍵字
             if (keyword != null && keyword.Length > 10)
             {
                 return BadRequest(new
@@ -53,19 +44,29 @@ namespace WarrantRiskMonitor.API.Controllers
                 });
             }
 
-            // 4. 計算符合條件的總筆數
+            // 3. 建立查詢
+            var query = _context.Warrant_Master.AsQueryable();
+
+            // 4. 關鍵字搜尋
+            if (!string.IsNullOrWhiteSpace(keyword))
+            {
+                query = query.Where(x =>
+                    x.Warrant_ID.Contains(keyword));
+            }
+
+            // 5. 計算符合條件的總筆數
             var totalCount = await query.CountAsync();
 
-            // 5. 計算總頁數
+            // 6. 計算總頁數
             var totalPages = (int)Math.Ceiling(
                 (double)totalCount / pageSize);
 
-            // 6. 限制目前頁碼不能超過最大頁數
+            // 7. 限制目前頁碼不能超過最大頁數
             page = totalPages == 0
                 ? 1
                 : Math.Min(page, totalPages);
 
-            // 7. 查詢目前頁面的資料
+            // 8. 查詢目前頁面的資料
             var data = await query
                  .OrderBy(x => x.Warrant_ID)
                  .Skip((page - 1) * pageSize)
@@ -80,7 +81,7 @@ namespace WarrantRiskMonitor.API.Controllers
                  })
                  .ToListAsync();
 
-            // 8. 回傳結果
+            // 9. 回傳結果
             return Ok(new
             {
                 TotalCount = totalCount,

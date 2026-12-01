@@ -12,6 +12,23 @@ const emit = defineEmits(['select-warrant'])
 const selectWarrant = (warrant) => {
   emit('select-warrant', warrant)
 }
+
+// 格式化數字，最多保留 4 位小數
+const formatNumber = (value) => {
+  if (value == null || value === '') return '-'
+
+  return Number(value).toLocaleString('zh-TW', {
+    maximumFractionDigits: 4,
+  })
+}
+
+// 鍵盤選取權證
+const handleKeydown = (event, warrant) => {
+  if (event.key === 'Enter' || event.key === ' ') {
+    event.preventDefault()
+    selectWarrant(warrant)
+  }
+}
 </script>
 
 <template>
@@ -32,20 +49,23 @@ const selectWarrant = (warrant) => {
           v-for="warrant in warrants"
           :key="warrant.warrant_ID"
           @click="selectWarrant(warrant)"
+          @keydown.enter="selectWarrant(warrant)"
+          @keydown.space.prevent="selectWarrant(warrant)"
+          tabindex="0"
           class="clickable-row"
         >
           <td>{{ warrant.warrant_ID }}</td>
-          <td>{{ warrant.strike_Price }}</td>
-          <td>{{ warrant.conversion_Ratio }}</td>
+          <td>{{ formatNumber(warrant.strike_Price) }}</td>
+          <td>{{ formatNumber(warrant.conversion_Ratio) }}</td>
           <td>
             <span
               class="type-badge"
-              :class="warrant.warrant_Type.toLowerCase()"
+              :class="warrant.warrant_Type?.toLowerCase()"
             >
               {{ warrant.warrant_Type }}
             </span>
           </td>
-          <td>{{ warrant.position_Qty.toLocaleString() }}</td>
+          <td>{{ formatNumber(warrant.position_Qty) }}</td>
         </tr>
 
         <tr v-if="warrants.length === 0">
@@ -115,5 +135,10 @@ const selectWarrant = (warrant) => {
 
 .clickable-row:hover {
   background: #eff6ff;
+}
+
+.clickable-row:focus-visible {
+  outline: 2px solid #2563eb;
+  outline-offset: -2px;
 }
 </style>
