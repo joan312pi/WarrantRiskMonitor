@@ -58,7 +58,17 @@ const fetchWarrants = async () => {
       clearSelection()
     }
   } catch (error) {
-    console.error(error)
+    console.error('取得權證資料失敗：', error)
+
+    // 清空舊的權證資料
+    warrants.value = []
+    totalCount.value = 0
+    totalPages.value = 0
+    currentPage.value = 1
+
+    // 清除目前選取的權證及相關資料
+    clearSelection()
+
     errorMessage.value = '取得權證資料失敗'
   } finally {
     loading.value = false
@@ -112,10 +122,12 @@ onMounted(() => {
           placeholder="輸入權證代碼"
           :disabled="loading"
           @keyup.enter="searchWarrants"
+          maxlength="10"
         />
 
-        <button :disabled="loading"  @click="searchWarrants">
-          {{ loading ? '搜尋中...' : '搜尋' }}
+        <button :disabled="loading" @click="searchWarrants" aria-label="搜尋">
+          <i v-if="loading" class="fa-solid fa-spinner fa-spin"></i>
+          <i v-else class="fa-solid fa-magnifying-glass"></i>
         </button>
       </div>
 
@@ -140,6 +152,28 @@ onMounted(() => {
       @select-warrant="handleSelectWarrant"
     />
 
+    <!-- 分頁：有資料才顯示 -->
+    <section v-if="totalPages > 0" class="pagination">
+      <button
+        :disabled="currentPage <= 1"
+        @click="changePage(currentPage - 1)"
+      >
+        <i class="fa-solid fa-angle-left"></i>
+      </button>
+
+      <span>
+        第 {{ currentPage }} / {{ totalPages }} 頁
+      </span>
+
+      <button
+        :disabled="currentPage >= totalPages"
+        @click="changePage(currentPage + 1)"
+      >
+       <i class="fa-solid fa-angle-right"></i>
+      </button>
+    </section>
+
+
     <!-- 權證試算 -->
     <WarrantCalculator
         :selected-warrant-id="selectedWarrant?.warrant_ID || ''"
@@ -154,26 +188,7 @@ onMounted(() => {
         :selected-warrant-id="selectedWarrant?.warrant_ID || ''" :refresh-key="historyRefreshKey"
     />
 
-    <!-- 分頁 -->
-    <section class="pagination">
-      <button
-        :disabled="currentPage <= 1"
-        @click="changePage(currentPage - 1)"
-      >
-        上一頁
-      </button>
-
-      <span>
-        第 {{ currentPage }} / {{ totalPages }} 頁
-      </span>
-
-      <button
-        :disabled="currentPage >= totalPages"
-        @click="changePage(currentPage + 1)"
-      >
-        下一頁
-      </button>
-    </section>
+    
   </main>
 </template>
 
@@ -210,7 +225,7 @@ onMounted(() => {
 
 .search-box button,
 .pagination button {
-  padding: 10px 20px;
+  padding: 10px 12px;
   border: none;
   border-radius: 8px;
   background: #2563eb;

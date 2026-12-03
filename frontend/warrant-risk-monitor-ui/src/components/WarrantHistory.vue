@@ -158,8 +158,10 @@ const formatDate = (dateString) => {
       <button
         :disabled="loading"
         @click="searchHistory"
+        aria-label="查詢紀錄"
       >
-        {{ loading ? '查詢中...' : '查詢紀錄' }}
+        <i v-if="loading" class="fa-solid fa-spinner fa-spin"></i>
+        <i v-else class="fa-solid fa-magnifying-glass"></i>
       </button>
     </div>
 
@@ -238,7 +240,7 @@ const formatDate = (dateString) => {
 }
 
 .search-box button {
-  padding: 12px 20px;
+  padding: 12px 12px;
   border: none;
   border-radius: 8px;
   background: #2563eb;
